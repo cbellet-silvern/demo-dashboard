@@ -1,0 +1,21 @@
+/** Compact USD, e.g. $1.45M / $620K. */
+export function usd(value: number): string {
+  const abs = Math.abs(value)
+  if (abs >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`
+  if (abs >= 1_000) return `$${Math.round(value / 1_000)}K`
+  return `$${value}`
+}
+
+/** Full USD with separators, e.g. $1,450,000. */
+export function usdFull(value: number): string {
+  return `$${value.toLocaleString('en-US')}`
+}
+
+export function pct(ratio: number, digits = 0): string {
+  return `${(ratio * 100).toFixed(digits)}%`
+}
+
+export function signedPct(ratio: number, digits = 1): string {
+  const s = (ratio * 100).toFixed(digits)
+  return ratio >= 0 ? `+${s}%` : `${s}%`
+}
