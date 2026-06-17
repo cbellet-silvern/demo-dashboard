@@ -19,3 +19,8 @@ export function signedPct(ratio: number, digits = 1): string {
   const s = (ratio * 100).toFixed(digits)
   return ratio >= 0 ? `+${s}%` : `${s}%`
 }
+
+/** Short month-year from an ISO date, e.g. "Mar 2026". */
+export function shortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+}
