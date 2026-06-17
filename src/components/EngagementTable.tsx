@@ -1,51 +1,74 @@
 import { useMemo, useState } from 'react'
 import { ENGAGEMENTS } from '../data/engagements'
 import { productLine } from '../data/productLines'
-import { usd } from '../lib/format'
+import { usd, shortDate } from '../lib/format'
+import { sortEngagements, type EngagementSortKey } from '../lib/metrics'
 import { HealthBadge, StatusBadge } from './Badges'
 import type { Engagement } from '../data/types'
 
-type SortKey = 'client' | 'acv' | 'progress'
-const FILTERS = ['All', 'Active', 'At Risk', 'Renewal', 'Onboarding'] as const
+const STATUS_FILTERS = ['All', 'Active', 'At Risk', 'Renewal', 'Onboarding'] as const
+const HEALTH_FILTERS = ['All', 'Healthy', 'Watch', 'Critical'] as const
 
 export function EngagementTable() {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All')
-  const [sortKey, setSortKey] = useState<SortKey>('acv')
+  const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>('All')
+  const [healthFilter, setHealthFilter] = useState<(typeof HEALTH_FILTERS)[number]>('All')
+  const [sortKey, setSortKey] = useState<EngagementSortKey>('acv')
 
   const rows = useMemo(() => {
-    const filtered =
-      filter === 'All' ? ENGAGEMENTS : ENGAGEMENTS.filter((e) => e.status === filter)
-    return filtered.slice().sort((a, b) => {
-      if (sortKey === 'client') return a.client.localeCompare(b.client)
-      return (b[sortKey] as number) - (a[sortKey] as number)
-    })
-  }, [filter, sortKey])
+    const filtered = ENGAGEMENTS.filter(
+      (e) =>
+        (statusFilter === 'All' || e.status === statusFilter) &&
+        (healthFilter === 'All' || e.health === healthFilter),
+    )
+    return sortEngagements(filtered, sortKey)
+  }, [statusFilter, healthFilter, sortKey])
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-              filter === f
-                ? 'bg-accent text-white'
-                : 'bg-panel2 text-muted hover:text-silver'
-            }`}
+      <div className="mb-4 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {STATUS_FILTERS.map((f) => (
+            <button
+              key={f}
+              onClick={() => setStatusFilter(f)}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                statusFilter === f
+                  ? 'bg-accent text-white'
+                  : 'bg-panel2 text-muted hover:text-silver'
+              }`}
+            >
+              {f}
+            </button>
+          ))}
+          <select
+            value={sortKey}
+            onChange={(e) => setSortKey(e.target.value as EngagementSortKey)}
+            className="ml-auto rounded-lg border border-edge bg-panel2 px-2.5 py-1 text-xs text-silver outline-none focus:border-accent"
           >
-            {f}
-          </button>
-        ))}
-        <select
-          value={sortKey}
-          onChange={(e) => setSortKey(e.target.value as SortKey)}
-          className="ml-auto rounded-lg border border-edge bg-panel2 px-2.5 py-1 text-xs text-silver outline-none focus:border-accent"
-        >
-          <option value="acv">Sort: ACV</option>
-          <option value="progress">Sort: Progress</option>
-          <option value="client">Sort: Client</option>
-        </select>
+            <option value="acv">Sort: ACV</option>
+            <option value="renewalDate">Sort: Renewal</option>
+            <option value="health">Sort: Health</option>
+            <option value="progress">Sort: Progress</option>
+            <option value="client">Sort: Client</option>
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-xs uppercase tracking-wider text-muted">Health</span>
+          {HEALTH_FILTERS.map((f) => (
+            <button
+              key={f}
+              onClick={() => setHealthFilter(f)}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                healthFilter === f
+                  ? 'bg-accent text-white'
+                  : 'bg-panel2 text-muted hover:text-silver'
+              }`}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="overflow-x-auto">
@@ -57,6 +80,7 @@ export function EngagementTable() {
               <th className="pb-2 pr-3 font-medium">Owner</th>
               <th className="pb-2 pr-3 font-medium">Status</th>
               <th className="pb-2 pr-3 font-medium">Health</th>
+              <th className="pb-2 pr-3 font-medium">Renewal</th>
               <th className="pb-2 pr-3 text-right font-medium">ACV</th>
               <th className="pb-2 font-medium">Progress</th>
             </tr>
@@ -89,6 +113,7 @@ function Row({ e }: { e: Engagement }) {
       <td className="py-3 pr-3">
         <HealthBadge health={e.health} />
       </td>
+      <td className="py-3 pr-3 text-silver tabular-nums">{shortDate(e.renewalDate)}</td>
       <td className="py-3 pr-3 text-right tabular-nums font-medium text-white">{usd(e.acv)}</td>
       <td className="py-3">
         <div className="flex items-center gap-2">

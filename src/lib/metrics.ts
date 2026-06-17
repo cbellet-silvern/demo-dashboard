@@ -1,7 +1,7 @@
 import { ENGAGEMENTS } from '../data/engagements'
 import { MONTHLY_REVENUE, FORECAST } from '../data/revenue'
 import { PRODUCT_LINES } from '../data/productLines'
-import type { Engagement, ProductLineId } from '../data/types'
+import type { Engagement, HealthScore, ProductLineId } from '../data/types'
 
 /** Total annualized contract value across all non-closed engagements. */
 export function totalACV(engagements: Engagement[] = ENGAGEMENTS): number {
@@ -62,5 +62,35 @@ export function healthBreakdown(engagements: Engagement[] = ENGAGEMENTS) {
     Healthy: engagements.filter((e) => e.health === 'Healthy').length,
     Watch: engagements.filter((e) => e.health === 'Watch').length,
     Critical: engagements.filter((e) => e.health === 'Critical').length,
+  }
+}
+
+/** Severity order for health — lower value sorts first (most critical first). */
+export const HEALTH_RANK: Record<HealthScore, number> = {
+  Critical: 0,
+  Watch: 1,
+  Healthy: 2,
+}
+
+export type EngagementSortKey = 'client' | 'acv' | 'progress' | 'renewalDate' | 'health'
+
+/** Return a sorted copy of engagements for the table's sort control. */
+export function sortEngagements(
+  engagements: Engagement[],
+  key: EngagementSortKey,
+): Engagement[] {
+  const sorted = engagements.slice()
+  switch (key) {
+    case 'client':
+      return sorted.sort((a, b) => a.client.localeCompare(b.client))
+    case 'renewalDate':
+      // ISO date strings sort lexicographically — soonest renewal first.
+      return sorted.sort((a, b) => a.renewalDate.localeCompare(b.renewalDate))
+    case 'health':
+      return sorted.sort((a, b) => HEALTH_RANK[a.health] - HEALTH_RANK[b.health])
+    case 'acv':
+    case 'progress':
+      // Highest first.
+      return sorted.sort((a, b) => b[key] - a[key])
   }
 }
